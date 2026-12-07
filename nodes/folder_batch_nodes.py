@@ -1,7 +1,9 @@
 import os
 import json
+import fnmatch
 import glob
 import random
+from pathlib import Path
 import av
 import numpy as np
 import torch
@@ -27,26 +29,43 @@ def get_files(folder, extension, sort_by="Name", order_by="A-Z", seed=0):
     if folder is None or str(folder).strip() == "":
         return []
 
-    file_list = []
+    file_patterns = []
+    matches = []
     for pattern in get_search_patterns(extension):
-        search_pattern = os.path.join(folder, pattern)
-        file_list.extend(glob.glob(search_pattern))
+        if os.path.dirname(pattern):
+            matches.extend(glob.glob(os.path.join(glob.escape(folder), pattern)))
+        else:
+            file_patterns.append(pattern)
 
-    file_list = sorted({
+    if file_patterns:
+        for directory, _, filenames in os.walk(folder):
+            visible_files = [name for name in filenames if not name.startswith(".")]
+            for pattern in file_patterns:
+                candidates = filenames if pattern.startswith(".") else visible_files
+                matches.extend(
+                    os.path.join(directory, name) for name in fnmatch.filter(candidates, pattern)
+                )
+
+    file_groups = {}
+    for path in sorted({
         os.path.abspath(file)
-        for file in file_list
+        for file in matches
         if os.path.isfile(file)
-    })
+    }):
+        file_groups.setdefault(Path(path).parent, []).append(path)
 
-    if sort_by == "Name":
-        file_list = sorted(file_list, key=lambda x: os.path.basename(x))
-    elif sort_by == "Date":
-        file_list = sorted(file_list, key=lambda x: os.path.getmtime(x))
-    elif sort_by == "Random":
-        random.Random(seed).shuffle(file_list)
-
-    if order_by == "Z-A":
-        file_list.reverse()
+    rng = random.Random(seed) if sort_by == "Random" else None
+    file_list = []
+    for directory in sorted(file_groups, key=lambda path: path.parts):
+        paths = file_groups[directory]
+        if sort_by == "Date":
+            paths.sort(key=os.path.getmtime)
+        elif sort_by == "Random":
+            rng.shuffle(paths)
+        # Paths already start in filename order within each directory.
+        if order_by == "Z-A":
+            paths.reverse()
+        file_list.extend(paths)
 
     return file_list
 
@@ -202,24 +221,29 @@ def build_sync_entries(
     if not configs:
         return []
 
-    media_files = {}
-    for config in configs:
-        media_files[config["key"]] = get_files(
-            config["folder"],
-            config["extension"],
-            sort_by,
-            order_by,
-            seed,
-        )
+    media_files = {
+        config["key"]: get_files(config["folder"], config["extension"], sort_by, order_by, seed)
+        for config in configs
+    }
 
     if sync_mode == "By Name":
-        entries = build_sync_entries_by_name(
-            media_files,
-            missing_policy,
-            sort_by,
-            order_by,
-            seed,
-        )
+        media_groups = {}
+        for config in configs:
+            root = Path(os.path.abspath(config["folder"]))
+            groups = {}
+            for path in media_files[config["key"]]:
+                directory = Path(path).parent
+                if directory.is_relative_to(root):
+                    directory = directory.relative_to(root)
+                groups.setdefault(directory.parts, []).append(path)
+            media_groups[config["key"]] = groups
+
+        entries = []
+        rng = random.Random(seed) if sort_by == "Random" else None
+        directories = sorted({directory for groups in media_groups.values() for directory in groups})
+        for directory in directories:
+            folder_files = {key: groups.get(directory, []) for key, groups in media_groups.items()}
+            entries.extend(build_sync_entries_by_name(folder_files, missing_policy, sort_by, order_by, rng))
     else:
         entries = build_sync_entries_by_order(media_files, missing_policy)
 
@@ -253,9 +277,9 @@ def expand_sync_text_entries(entries, text_unit_mode="file", skip_empty_lines=Tr
 def build_sync_entries_by_name(
     media_files,
     missing_policy,
-    sort_by="Name",
-    order_by="A-Z",
-    seed=0,
+    sort_by,
+    order_by,
+    rng,
 ):
     name_maps = {
         key: {get_base_name(path): path for path in paths}
@@ -284,7 +308,7 @@ def build_sync_entries_by_name(
             reverse=order_by == "Z-A",
         )
     elif sort_by == "Random":
-        random.Random(seed).shuffle(candidate_names)
+        rng.shuffle(candidate_names)
         if order_by == "Z-A":
             candidate_names.reverse()
     else:

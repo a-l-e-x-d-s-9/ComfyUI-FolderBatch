@@ -1,6 +1,7 @@
 """Exercise queue nodes without requiring ComfyUI or media decoding packages."""
 
 import ast
+import fnmatch
 import glob
 import math
 import os
@@ -19,7 +20,7 @@ for definition in source.body:
         definitions.append(definition)
     elif isinstance(definition, ast.ClassDef) and definition.name.startswith("FB_Folder"):
         definitions.append(definition)
-namespace = {"os": os, "glob": glob, "random": random}
+namespace = {"os": os, "fnmatch": fnmatch, "glob": glob, "random": random, "Path": Path}
 exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE_PATH), "exec"), namespace)
 
 CASES = [
@@ -144,6 +145,98 @@ class CurrentIndexTests(unittest.TestCase):
         self.assertEqual(outputs["current_index"], 1)
         self.assertEqual(outputs["line_index"], 2)
         self.assertEqual(outputs["item_count"], 6)
+
+
+class FolderSortingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.folder = Path(self.temp.name)
+        self.images = self.folder / "images"
+        self.texts = self.folder / "texts"
+        for name, timestamp in (
+            ("root.jpg", 40),
+            ("a/2.jpg", 20),
+            ("a/1.jpg", 30),
+            ("a/nested/1.jpg", 15),
+            ("a-first/1.jpg", 10),
+            ("b/4.jpg", 5),
+            ("b/3.jpg", 25),
+        ):
+            image = self.images / name
+            image.parent.mkdir(parents=True, exist_ok=True)
+            image.touch()
+            os.utime(image, (timestamp, timestamp))
+            text = self.texts / Path(name).with_suffix(".txt")
+            text.parent.mkdir(parents=True, exist_ok=True)
+            text.write_text("prompt", encoding="utf-8")
+
+    def image_order(self, **options):
+        node = namespace["FB_FolderImageQueue"]()
+        paths = []
+        for index in range(7):
+            response = node.run(folder=str(self.images), start_at=index, **options)
+            self.assertEqual(response["ui"]["queue_count"], (7,))
+            paths.append(Path(response["result"][0]).relative_to(self.images).as_posix())
+        return paths
+
+    def test_name_and_date_sort_within_alphabetical_folders(self):
+        names = ["root.jpg", "a/1.jpg", "a/2.jpg", "a/nested/1.jpg", "a-first/1.jpg", "b/3.jpg", "b/4.jpg"]
+        dates = ["root.jpg", "a/2.jpg", "a/1.jpg", "a/nested/1.jpg", "a-first/1.jpg", "b/4.jpg", "b/3.jpg"]
+        self.assertEqual(self.image_order(sort_by="Name"), names)
+        self.assertEqual(self.image_order(sort_by="Date"), dates)
+        self.assertEqual(self.image_order(sort_by="Name", order_by="Z-A"), dates)
+        self.assertEqual(self.image_order(sort_by="Date", order_by="Z-A"), names)
+
+    def test_random_seed_only_reorders_files_within_folders(self):
+        orders = []
+        for seed in range(5):
+            paths = self.image_order(sort_by="Random", seed=seed)
+            self.assertEqual(paths, self.image_order(sort_by="Random", seed=seed))
+            self.assertEqual(
+                [Path(path).parent.as_posix() for path in paths],
+                [".", "a", "a", "a/nested", "a-first", "b", "b"],
+            )
+            descending = paths[:1] + paths[1:3][::-1] + paths[3:5] + paths[5:][::-1]
+            self.assertEqual(self.image_order(sort_by="Random", order_by="Z-A", seed=seed), descending)
+            orders.append(tuple(paths))
+        self.assertGreater(len(set(orders)), 1)
+
+    def test_explicit_globs_and_overlapping_patterns(self):
+        get_files = namespace["get_files"]
+        self.assertEqual(get_files(self.images, "b/*.jpg;b/3.jpg"), [
+            str(self.images / "b/3.jpg"), str(self.images / "b/4.jpg"),
+        ])
+        self.assertEqual(len(get_files(self.images, "*.jpg;a/*.jpg;*.jpg")), 7)
+
+    def test_image_queue_scans_dot_prefixed_folders(self):
+        for directory, filename in ((".v03", "1.jpeg"), (".v02", "2.jpeg")):
+            folder = self.images / directory
+            folder.mkdir()
+            (folder / filename).touch()
+            (folder / ".ignored.jpeg").touch()
+
+        node = namespace["FB_FolderImageQueue"]()
+        for index, expected in enumerate((".v02/2.jpeg", ".v03/1.jpeg")):
+            response = node.run(folder=str(self.images), extension="*.jpeg", start_at=index, sort_by="Random")
+            self.assertEqual(response["ui"]["queue_count"], (2,))
+            self.assertEqual(response["result"][0], str(self.images / expected))
+
+    def test_sync_by_name_keeps_duplicate_names_in_separate_folders(self):
+        node = namespace["FB_FolderSyncQueue"]()
+        actual = []
+        for index in range(7):
+            response = node.run(
+                use_image=True, image_folder=str(self.images),
+                use_text=True, text_folder=str(self.texts),
+                start_at=index, sort_by="Random", seed=1,
+            )
+            self.assertEqual(response["ui"]["queue_count"], (7,))
+            _, image_path, _, text_path, *_ = response["result"]
+            image = Path(image_path).relative_to(self.images)
+            self.assertEqual(Path(text_path).relative_to(self.texts), image.with_suffix(".txt"))
+            actual.append(image.as_posix())
+        self.assertEqual(actual, self.image_order(sort_by="Random", seed=1))
 
 
 if __name__ == "__main__":

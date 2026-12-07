@@ -11,6 +11,12 @@ Japanese translation below (日本語は後半に記載).
 
 ## Nodes
 
+Folder queues scan the selected folder and its subfolders, including dot-prefixed
+folders, for filename patterns such as `*.jpg`. Files in the selected folder come
+first, followed by subfolders in alphabetical order. `sort_by` applies within each
+folder. `Z-A` reverses the file order within each folder, including for Random.
+Use a path pattern such as `./*.jpg` to scan only the selected folder.
+
 ### FolderBatch Video Queue
 Queue video files from a folder, one per execution.
 
@@ -21,7 +27,7 @@ Inputs (required)
 - auto_queue (BOOLEAN): If enabled, triggers next queue automatically.
 - queue_all (BOOLEAN): Queue every remaining item after the first item starts. When enabled, `auto_queue` is ignored and the browser may be closed after all items appear in ComfyUI's queue.
 - sort_by (Name|Date|Random): Sorting method.
-- order_by (A-Z|Z-A): Sort direction; Z-A reverses the result, including Random order.
+- order_by (A-Z|Z-A): File order within each folder.
 - seed (INT): Reproduces the exact file order when `sort_by=Random`.
 - video_limit (INT): Maximum files to queue; `0` uses every matching file.
 
@@ -55,7 +61,7 @@ Inputs (required)
 - auto_queue (BOOLEAN): If enabled, triggers next queue automatically.
 - queue_all (BOOLEAN): Queue every remaining item after the first item starts. When enabled, `auto_queue` is ignored and the browser may be closed after all items appear in ComfyUI's queue.
 - sort_by (Name|Date|Random): Sorting method.
-- order_by (A-Z|Z-A): Sort direction; Z-A reverses the result, including Random order.
+- order_by (A-Z|Z-A): File order within each folder.
 - seed (INT): Reproduces the exact file order when `sort_by=Random`.
 - text_limit (INT): Maximum queued files or lines; `0` uses every matching item.
 - skip_empty_lines (BOOLEAN): Skip blank lines in line mode.
@@ -91,7 +97,7 @@ Inputs (required)
 - auto_queue (BOOLEAN): If enabled, triggers next queue automatically.
 - queue_all (BOOLEAN): Queue every remaining item after the first item starts. When enabled, `auto_queue` is ignored and the browser may be closed after all items appear in ComfyUI's queue.
 - sort_by (Name|Date|Random): Sorting method.
-- order_by (A-Z|Z-A): Sort direction; Z-A reverses the result, including Random order.
+- order_by (A-Z|Z-A): File order within each folder.
 - seed (INT): Reproduces the exact file order when `sort_by=Random`.
 - audio_limit (INT): Maximum files to queue; `0` uses every matching file.
 
@@ -123,7 +129,7 @@ Inputs (required)
 - auto_queue (BOOLEAN): If enabled, triggers next queue automatically.
 - queue_all (BOOLEAN): Queue every remaining item after the first item starts. When enabled, `auto_queue` is ignored and the browser may be closed after all items appear in ComfyUI's queue.
 - sort_by (Name|Date|Random): Sorting method.
-- order_by (A-Z|Z-A): Sort direction; Z-A reverses the result, including Random order.
+- order_by (A-Z|Z-A): File order within each folder.
 - seed (INT): Reproduces the exact file order when `sort_by=Random`.
 - image_limit (INT): Maximum files to queue; `0` uses every matching file.
 
@@ -149,13 +155,13 @@ Queue synchronized items across image, video, text, and audio sources.
 
 Inputs (required)
 - common_folder (STRING): Shared folder used when a per-media folder is blank.
-- sync_mode (By Name|By Order): Match by basename or by sorted index.
+- sync_mode (By Name|By Order): By Name matches the relative folder and basename across media sources. By Order matches by sorted index.
 - missing_policy (Skip|Error|Empty): Skip incomplete sets, stop on mismatch, or output empty paths.
 - start_at (INT): Start index (0-based).
 - auto_queue (BOOLEAN): If enabled, triggers next queue automatically.
 - queue_all (BOOLEAN): Queue every remaining item after the first item starts. When enabled, `auto_queue` is ignored and the browser may be closed after all items appear in ComfyUI's queue.
 - sort_by (Name|Date|Random): Sorting method.
-- order_by (A-Z|Z-A): Sort direction; Z-A reverses the result, including Random order.
+- order_by (A-Z|Z-A): File order within each folder.
 - seed (INT): Reproduces the exact item order when `sort_by=Random`.
 - item_limit (INT): Maximum synchronized items to queue; `0` uses every matching item.
 - use_image / use_video / use_text / use_audio (BOOLEAN): Enable each media type.
@@ -217,6 +223,11 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 
 ## ノード
 
+`*.jpg` のようなファイル名パターンでは、指定フォルダとそのサブフォルダ（ドットで始まるフォルダを含む）を検索します。
+指定フォルダ内のファイルが最初に並び、その後にサブフォルダが名前順で続きます。
+`sort_by` は各フォルダ内に適用されます。`Z-A` は Random を含め、各フォルダ内の順序を逆にします。
+指定フォルダ内だけを検索するには `./*.jpg` のようにパスを指定します。
+
 ### FolderBatch Video Queue
 フォルダ内の動画を1本ずつキューに流します。
 
@@ -227,7 +238,7 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 - auto_queue (BOOLEAN): 有効なら自動で次をキュー
 - queue_all (BOOLEAN): 最初の項目の開始後、残りをすべてキューに追加します。有効時は `auto_queue` は無視され、全項目がComfyUIのキューに表示された後はブラウザを閉じられます
 - sort_by (Name|Date|Random): 並び順の基準
-- order_by (A-Z|Z-A): 並び順の向き。RandomでもZ-Aは結果を逆順にします
+- order_by (A-Z|Z-A): 各フォルダ内の並び順
 - seed (INT): `sort_by=Random` のとき同じファイル順を再現するシード値
 - video_limit (INT): キューに入れる最大ファイル数。`0` は一致する全ファイルを使用
 
@@ -261,7 +272,7 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 - auto_queue (BOOLEAN): 有効なら自動で次をキュー
 - queue_all (BOOLEAN): 最初の項目の開始後、残りをすべてキューに追加します。有効時は `auto_queue` は無視され、全項目がComfyUIのキューに表示された後はブラウザを閉じられます
 - sort_by (Name|Date|Random): 並び順の基準
-- order_by (A-Z|Z-A): 並び順の向き。RandomでもZ-Aは結果を逆順にします
+- order_by (A-Z|Z-A): 各フォルダ内の並び順
 - seed (INT): `sort_by=Random` のとき同じファイル順を再現するシード値
 - text_limit (INT): キューに入れるファイルまたは行の最大数。`0` は全項目を使用
 - skip_empty_lines (BOOLEAN): 行単位時に空行を飛ばすか
@@ -297,7 +308,7 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 - auto_queue (BOOLEAN): 有効なら自動で次をキュー
 - queue_all (BOOLEAN): 最初の項目の開始後、残りをすべてキューに追加します。有効時は `auto_queue` は無視され、全項目がComfyUIのキューに表示された後はブラウザを閉じられます
 - sort_by (Name|Date|Random): 並び順の基準
-- order_by (A-Z|Z-A): 並び順の向き。RandomでもZ-Aは結果を逆順にします
+- order_by (A-Z|Z-A): 各フォルダ内の並び順
 - seed (INT): `sort_by=Random` のとき同じファイル順を再現するシード値
 - audio_limit (INT): キューに入れる最大ファイル数。`0` は一致する全ファイルを使用
 
@@ -329,7 +340,7 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 - auto_queue (BOOLEAN): 有効なら自動で次をキュー
 - queue_all (BOOLEAN): 最初の項目の開始後、残りをすべてキューに追加します。有効時は `auto_queue` は無視され、全項目がComfyUIのキューに表示された後はブラウザを閉じられます
 - sort_by (Name|Date|Random): 並び順の基準
-- order_by (A-Z|Z-A): 並び順の向き。RandomでもZ-Aは結果を逆順にします
+- order_by (A-Z|Z-A): 各フォルダ内の並び順
 - seed (INT): `sort_by=Random` のとき同じファイル順を再現するシード値
 - image_limit (INT): キューに入れる最大ファイル数。`0` は一致する全ファイルを使用
 
@@ -355,13 +366,13 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 
 入力（必須）
 - common_folder (STRING): 個別フォルダが空のときに使う共通フォルダ
-- sync_mode (By Name|By Order): ベース名一致か、ソート順一致か
+- sync_mode (By Name|By Order): By Name は各メディアの相対フォルダとベース名で照合し、By Order はソート後の位置で照合します
 - missing_policy (Skip|Error|Empty): 欠損セットをスキップ、エラー停止、空パス出力
 - start_at (INT): 開始インデックス（0始まり）
 - auto_queue (BOOLEAN): 有効なら自動で次をキュー
 - queue_all (BOOLEAN): 最初の項目の開始後、残りをすべてキューに追加します。有効時は `auto_queue` は無視され、全項目がComfyUIのキューに表示された後はブラウザを閉じられます
 - sort_by (Name|Date|Random): 並び順の基準
-- order_by (A-Z|Z-A): 並び順の向き。RandomでもZ-Aは結果を逆順にします
+- order_by (A-Z|Z-A): 各フォルダ内の並び順
 - seed (INT): `sort_by=Random` のとき同じ項目順を再現するシード値
 - item_limit (INT): キューに入れる同期項目の最大数。`0` は全項目を使用
 - use_image / use_video / use_text / use_audio (BOOLEAN): 媒体ごとの使用有無

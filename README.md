@@ -122,6 +122,11 @@ Outputs
 ### FolderBatch Image Queue
 Queue image files from a folder, one per execution.
 
+When the folder and sorting inputs are already known at submission, the queue
+stores the selected image path before execution. The job uses that selection
+even if the folder contents change while it waits. Linked inputs that depend
+on execution are resolved when the node runs.
+
 Inputs (required)
 - folder (STRING): Folder path to scan.
 - extension (STRING): Glob pattern(s), default `*.png;*.jpg;*.jpeg;*.webp;*.bmp`.
@@ -331,6 +336,10 @@ ComfyUIでフォルダ内のファイルを1つずつキューに流し込むた
 - duration_int (INT): 四捨五入した音声の長さ（秒）
 
 ### FolderBatch Image Queue
+
+フォルダや並び順がキュー登録時に確定している場合は、選択した画像のパスを実行前に保存します。
+ノードの実行結果に依存する入力は、実行時に解決します。
+
 フォルダ内の画像を1つずつキューに流します。
 
 入力（必須）

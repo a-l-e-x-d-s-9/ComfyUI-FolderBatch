@@ -3,6 +3,7 @@ import json
 import fnmatch
 import glob
 import random
+from collections import OrderedDict
 from pathlib import Path
 import av
 import numpy as np
@@ -12,6 +13,7 @@ from PIL import Image, ImageOps, ImageSequence
 
 import folder_paths
 import node_helpers
+import nodes as comfy_nodes
 from server import PromptServer
 from comfy_api.latest._input_impl.video_types import VideoFromFile
 
@@ -824,10 +826,28 @@ class FB_LoadAudioFile:
         return (audio, duration_float, duration_int)
 
 
+class _QueuedImage(dict):
+    """Marks a selection prepared by the server during this submission."""
+
+
+def image_queue_result(image_path, image_count, queue_count, current_index):
+    progress = (current_index + 1) / queue_count if queue_count else 0.0
+    return {
+        "result": (image_path, get_base_name(image_path), image_count, progress, current_index),
+        "ui": {
+            "image_count": (image_count,),
+            "queue_count": (queue_count,),
+            "start_at": (max(0, current_index),),
+        },
+    }
+
+
 class FB_FolderImageQueue:
     """
     Folder-based image queue. Emits one image file path per execution.
     """
+
+    _submission_batches = OrderedDict()
 
     @classmethod
     def IS_CHANGED(cls, **kwargs):
@@ -854,12 +874,58 @@ class FB_FolderImageQueue:
                 "image_limit": ("INT", {"default": 0, "min": 0}),
                 "queue_all": ("BOOLEAN", {"default": False}),
             },
+            "hidden": {"prompt": "PROMPT", "unique_id": "UNIQUE_ID"},
         }
 
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("image_path", "file_name", "image_count", "progress", "current_index")
     FUNCTION = "run"
     CATEGORY = "FolderBatch/Image"
+
+    @classmethod
+    def PREPARE_QUEUED_OUTPUTS(cls, node, *, client_id, node_id):
+        selection = node.get("folderbatch_image")
+        if isinstance(selection, _QueuedImage):
+            return image_queue_result(**selection)["result"]
+
+        # Serialized queue history can be submitted again with different settings.
+        node.pop("folderbatch_image", None)
+        inputs = node["inputs"]
+        defaults = cls.INPUT_TYPES()["required"]
+        names = ("folder", "extension", "sort_by", "order_by", "seed", "image_limit", "start_at")
+        settings = tuple(inputs.get(name, defaults[name][1]["default"]) for name in names)
+        folder, extension, sort_by, order_by, seed, image_limit, start_at = settings
+        if not (
+            all(isinstance(value, str) for value in settings[:4])
+            and all(isinstance(value, int) for value in settings[4:])
+        ):
+            return None
+
+        batch_key = (client_id, node_id)
+        scan_settings = settings[:-1]
+        previous = cls._submission_batches.pop(batch_key, None)
+        if previous and previous[:2] == (scan_settings, start_at):
+            _, _, files, image_count = previous
+        else:
+            matches = get_files(folder, extension, sort_by, order_by, seed)
+            files = apply_queue_limit(matches, image_limit)
+            image_count = len(matches)
+
+        index = max(0, min(start_at, len(files) - 1)) if files else -1
+        if 0 <= index < len(files) - 1:
+            cls._submission_batches[batch_key] = (scan_settings, index + 1, files, image_count)
+            # An abandoned batch should occupy at most one of these recent entries.
+            if len(cls._submission_batches) > 64:
+                cls._submission_batches.popitem(last=False)
+
+        selection = _QueuedImage(
+            image_path=files[index] if files else "",
+            image_count=image_count,
+            queue_count=len(files),
+            current_index=index,
+        )
+        node["folderbatch_image"] = selection
+        return image_queue_result(**selection)["result"]
 
     def run(
         self,
@@ -874,7 +940,16 @@ class FB_FolderImageQueue:
         queue_all=False,
         image_count=0,
         progress=0.0,
+        prompt=None,
+        unique_id=None,
     ):
+        selection = (prompt or {}).get(unique_id, {}).get("folderbatch_image")
+        if isinstance(selection, _QueuedImage):
+            self.files = []
+            self.state_key = None
+            self.is_finished = 0 < selection["queue_count"] == selection["current_index"] + 1
+            return image_queue_result(**selection)
+
         image_limit = max(0, int(image_limit))
         state_key = (
             str(folder).strip(),
@@ -893,18 +968,10 @@ class FB_FolderImageQueue:
             self.is_finished = False
 
         if len(self.files) == 0:
-            return {
-                "result": ("", "", 0, 0.0, -1),
-                "ui": {
-                    "image_count": (0,),
-                    "queue_count": (0,),
-                    "start_at": (0,),
-                },
-            }
+            return image_queue_result("", 0, 0, -1)
 
         start_at = max(0, min(start_at, len(self.files) - 1))
         image_path = self.files[start_at]
-        file_name = get_base_name(image_path)
         total = len(self.files)
 
         if len(self.files) <= start_at + 1:
@@ -912,18 +979,7 @@ class FB_FolderImageQueue:
             self.files = []
             self.state_key = None
 
-        progress_val = 0.0
-        if total > 0:
-            progress_val = (start_at + 1) / total
-
-        return {
-            "result": (image_path, file_name, self.available_count, progress_val, start_at),
-            "ui": {
-                "image_count": (self.available_count,),
-                "queue_count": (total,),
-                "start_at": (start_at,),
-            },
-        }
+        return image_queue_result(image_path, self.available_count, total, start_at)
 
 
 class FB_LoadImageFile:
@@ -1297,3 +1353,37 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {}
+
+
+def prepare_image_queues(data):
+    graph = data.get("prompt", {})
+    if not any(node.get("class_type") == "FolderBatch Image Queue" for node in graph.values()):
+        return data
+
+    targets = data.get("partial_execution_targets")
+    if targets is None:
+        targets = [
+            node_id for node_id, node in graph.items()
+            if getattr(comfy_nodes.NODE_CLASS_MAPPINGS.get(node.get("class_type")), "OUTPUT_NODE", False)
+        ]
+    client_id = str(data.get("client_id", "api"))
+    pending = list(targets)
+    visited = set()
+    while pending:
+        node_id = str(pending.pop())
+        if node_id in visited or node_id not in graph:
+            continue
+        visited.add(node_id)
+        node = graph[node_id]
+        if node.get("class_type") == "FolderBatch Image Queue":
+            try:
+                FB_FolderImageQueue.PREPARE_QUEUED_OUTPUTS(node, client_id=client_id, node_id=node_id)
+            except OSError:
+                # Leave selection to normal execution if the folder changes during a scan.
+                pass
+        pending.extend(value[0] for value in node.get("inputs", {}).values()
+                       if isinstance(value, list) and len(value) == 2)
+    return data
+
+
+PromptServer.instance.add_on_prompt_handler(prepare_image_queues)

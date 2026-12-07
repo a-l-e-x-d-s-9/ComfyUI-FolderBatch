@@ -1,8 +1,11 @@
 """Exercise queue nodes without requiring ComfyUI or media decoding packages."""
 
 import ast
+from collections import OrderedDict
+import copy
 import fnmatch
 import glob
+import json
 import math
 import os
 from pathlib import Path
@@ -18,9 +21,13 @@ definitions = []
 for definition in source.body:
     if isinstance(definition, ast.FunctionDef) and definition.name != "load_audio_file":
         definitions.append(definition)
-    elif isinstance(definition, ast.ClassDef) and definition.name.startswith("FB_Folder"):
+    elif isinstance(definition, ast.ClassDef) and (
+        definition.name.startswith("FB_Folder") or definition.name == "_QueuedImage"
+    ):
         definitions.append(definition)
-namespace = {"os": os, "fnmatch": fnmatch, "glob": glob, "random": random, "Path": Path}
+namespace = {
+    "os": os, "fnmatch": fnmatch, "glob": glob, "random": random, "Path": Path, "OrderedDict": OrderedDict,
+}
 exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE_PATH), "exec"), namespace)
 
 CASES = [
@@ -221,6 +228,48 @@ class FolderSortingTests(unittest.TestCase):
             response = node.run(folder=str(self.images), extension="*.jpeg", start_at=index, sort_by="Random")
             self.assertEqual(response["ui"]["queue_count"], (2,))
             self.assertEqual(response["result"][0], str(self.images / expected))
+
+    def test_submitted_images_keep_their_paths_and_batch_order_after_files_are_added(self):
+        queue_type = namespace["FB_FolderImageQueue"]
+        prepare = namespace["prepare_image_queues"]
+        settings = {"folder": str(self.images), "start_at": 0, "image_limit": 2}
+        graph = {
+            "q": {"class_type": "FolderBatch Image Queue", "inputs": settings},
+            "output": {"class_type": "Output", "inputs": {"path": ["q", 0]}},
+        }
+        submission = {"prompt": graph, "client_id": str(self.folder), "partial_execution_targets": ["output"]}
+        prepare(submission)
+        prepared = copy.deepcopy(graph)
+        first = json.loads(json.dumps(prepared))["q"]["folderbatch_image"]
+        self.assertEqual(first["image_path"], str(self.images / "root.jpg"))
+        self.assertEqual(first["image_count"], 7)
+        self.assertEqual(first["queue_count"], 2)
+
+        (self.images / "000.jpg").touch()
+        reopened = queue_type.PREPARE_QUEUED_OUTPUTS(prepared["q"], client_id=str(self.folder), node_id="q")
+        actual = queue_type().run(**settings, prompt=prepared, unique_id="q")
+        self.assertEqual(actual["result"], reopened)
+        self.assertEqual(actual["result"], (first["image_path"], "root", 7, 0.5, 0))
+        self.assertEqual(actual["ui"]["queue_count"], (2,))
+
+        graph["q"] = {"class_type": "FolderBatch Image Queue", "inputs": dict(settings, start_at=1)}
+        prepare(submission)
+        self.assertEqual(graph["q"]["folderbatch_image"]["image_path"], str(self.images / "a/1.jpg"))
+
+        # An archived prompt is freshly submitted, even when it includes an old selection.
+        submission["prompt"] = json.loads(json.dumps(prepared))
+        prepare(submission)
+        refreshed = submission["prompt"]["q"]["folderbatch_image"]
+        self.assertEqual(refreshed["image_path"], str(self.images / "000.jpg"))
+        self.assertEqual(refreshed["image_count"], 8)
+
+    def test_submitted_image_queue_defers_linked_folder_inputs(self):
+        queue_type = namespace["FB_FolderImageQueue"]
+        spec = {"inputs": {"folder": ["folder", 0]}, "folderbatch_image": {"image_path": "/stale.jpg"}}
+        self.assertIsNone(queue_type.PREPARE_QUEUED_OUTPUTS(spec, client_id="client", node_id="q"))
+        self.assertNotIn("folderbatch_image", spec)
+        actual = queue_type().run(folder=str(self.images), prompt={"q": spec}, unique_id="q")
+        self.assertEqual(actual["result"][0], str(self.images / "root.jpg"))
 
     def test_sync_by_name_keeps_duplicate_names_in_separate_folders(self):
         node = namespace["FB_FolderSyncQueue"]()

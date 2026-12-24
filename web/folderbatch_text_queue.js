@@ -101,10 +101,10 @@ class FolderBatchTextQueue {
 }
 
 app.registerExtension({
-    name: "Comfy.FolderBatch.FolderBatchTextQueue",
+    name: "AlexDS9.FolderBatch.FolderBatchTextQueue",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "FolderBatch Text Queue") return;
+        if (nodeData.name !== "AlexDS9 FolderBatch Text Queue") return;
 
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {

@@ -1,34 +1,26 @@
 """Exercise queue nodes without requiring ComfyUI or media decoding packages."""
 
-import ast
-from collections import OrderedDict
 import copy
-import fnmatch
-import glob
+import importlib.util
 import json
 import math
 import os
 from pathlib import Path
-import random
+import sys
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 
 
 SOURCE_PATH = Path(__file__).resolve().parents[1] / "nodes" / "folder_batch_nodes.py"
-source = ast.parse(SOURCE_PATH.read_text(encoding="utf-8"))
-# Load the actual queue classes and their helpers; omit media loaders and server routes.
-definitions = []
-for definition in source.body:
-    if isinstance(definition, ast.FunctionDef) and definition.name != "load_audio_file":
-        definitions.append(definition)
-    elif isinstance(definition, ast.ClassDef) and (
-        definition.name.startswith("FB_Folder") or definition.name == "_QueuedImage"
-    ):
-        definitions.append(definition)
-namespace = {
-    "os": os, "fnmatch": fnmatch, "glob": glob, "random": random, "Path": Path, "OrderedDict": OrderedDict,
-}
-exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE_PATH), "exec"), namespace)
+spec = importlib.util.spec_from_file_location("folder_batch_nodes", SOURCE_PATH)
+module = importlib.util.module_from_spec(spec)
+# Load the complete module with media and server dependencies isolated.
+dependencies = ("av", "numpy", "torch", "aiohttp", "PIL", "folder_paths",
+                "node_helpers", "nodes", "server", "comfy_api.latest._input_impl.video_types")
+with patch.dict(sys.modules, {name: MagicMock() for name in dependencies}):
+    spec.loader.exec_module(module)
+namespace = vars(module)
 
 CASES = [
     ("Image", {}, "image_limit", ("image_path", "file_name", "image_count", "progress")),
@@ -234,7 +226,7 @@ class FolderSortingTests(unittest.TestCase):
         prepare = namespace["prepare_image_queues"]
         settings = {"folder": str(self.images), "start_at": 0, "image_limit": 2}
         graph = {
-            "q": {"class_type": "FolderBatch Image Queue", "inputs": settings},
+            "q": {"class_type": "AlexDS9 FolderBatch Image Queue", "inputs": settings},
             "output": {"class_type": "Output", "inputs": {"path": ["q", 0]}},
         }
         submission = {"prompt": graph, "client_id": str(self.folder), "partial_execution_targets": ["output"]}
@@ -252,7 +244,7 @@ class FolderSortingTests(unittest.TestCase):
         self.assertEqual(actual["result"], (first["image_path"], "root", 7, 0.5, 0))
         self.assertEqual(actual["ui"]["queue_count"], (2,))
 
-        graph["q"] = {"class_type": "FolderBatch Image Queue", "inputs": dict(settings, start_at=1)}
+        graph["q"] = {"class_type": "AlexDS9 FolderBatch Image Queue", "inputs": dict(settings, start_at=1)}
         prepare(submission)
         self.assertEqual(graph["q"]["folderbatch_image"]["image_path"], str(self.images / "a/1.jpg"))
 

@@ -1,4 +1,15 @@
-# ComfyUI-FolderBatch
+# ComfyUI-FolderBatch (AlexDS9)
+
+**Manager package** `alexds9-folderbatch` · [License (MIT)](LICENSE)
+
+In the [example API prompt](examples/images.api.json), set folder to a server-side directory before submitting.
+
+This independently maintained MIT fork of [aiai-r/ComfyUI-FolderBatch](https://github.com/aiai-r/ComfyUI-FolderBatch) uses its own node IDs, frontend extension names and HTTP routes. Search for **AlexDS9** in the node menu.
+
+### Moving existing workflows
+
+Export older workflows as JSON, including any examples embedded in PNG files. From this package directory run `python migrate_workflow.py original.json converted.json`. Load the new file and verify widget values before queuing. This converts matching UI nodes, nested subgraphs and API prompts and refuses to overwrite existing files. Keep the old package installed until you have converted the workflows you need.
+
 
 Inspired by https://github.com/da2el-ai/D2-nodes-ComfyUI/tree/main and its design ideas.
 

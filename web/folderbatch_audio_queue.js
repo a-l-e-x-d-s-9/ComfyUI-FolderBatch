@@ -4,10 +4,10 @@ import { findWidgetByName, QueueExecutionController } from "./modules/utils.js";
 const CONTROLLER = Symbol("folderbatchAudioQueueController");
 
 app.registerExtension({
-    name: "Comfy.FolderBatch.FolderBatchAudioQueue",
+    name: "AlexDS9.FolderBatch.FolderBatchAudioQueue",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "FolderBatch Audio Queue") return;
+        if (nodeData.name !== "AlexDS9 FolderBatch Audio Queue") return;
 
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {

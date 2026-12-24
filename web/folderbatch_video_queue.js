@@ -4,10 +4,10 @@ import { findWidgetByName, QueueExecutionController } from "./modules/utils.js";
 const CONTROLLER = Symbol("folderbatchVideoQueueController");
 
 app.registerExtension({
-    name: "Comfy.FolderBatch.FolderBatchVideoQueue",
+    name: "AlexDS9.FolderBatch.FolderBatchVideoQueue",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "FolderBatch Video Queue") return;
+        if (nodeData.name !== "AlexDS9 FolderBatch Video Queue") return;
 
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {

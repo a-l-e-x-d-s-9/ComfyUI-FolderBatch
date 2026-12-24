@@ -1,0 +1,16 @@
+[project]
+name = "alexds9-folderbatch"
+version = "1.0.0"
+description = "Queue images, videos, audio and text by folder with deterministic ordering, queue-all and resume support."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "alexds9" }]
+license = { file = "LICENSE" }
+dependencies = ["av", "numpy", "Pillow", "aiohttp"]
+
+[project.urls]
+Repository = "https://github.com/a-l-e-x-d-s-9/ComfyUI-FolderBatch"
+
+[tool.comfy]
+PublisherId = "alexds9"
+DisplayName = "AlexDS9 FolderBatch"

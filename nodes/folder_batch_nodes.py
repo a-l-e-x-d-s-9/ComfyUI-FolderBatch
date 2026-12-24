@@ -401,7 +401,7 @@ class FB_FolderVideoQueue:
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("video_path", "file_name", "video_count", "progress", "current_index")
     FUNCTION = "run"
-    CATEGORY = "FolderBatch/Video"
+    CATEGORY = "AlexDS9/FolderBatch/Video"
 
     def run(
         self,
@@ -484,7 +484,7 @@ class FB_LoadVideoFrames:
     RETURN_TYPES = ("IMAGE", "VIDEO")
     RETURN_NAMES = ("images", "video")
     FUNCTION = "load_video_frames"
-    CATEGORY = "FolderBatch/Video"
+    CATEGORY = "AlexDS9/FolderBatch/Video"
 
     def load_video_frames(self, video_path):
         if video_path is not None and str(video_path).strip() != "":
@@ -536,7 +536,7 @@ class FB_FolderTextQueue:
     RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("text_path", "file_name", "text_count", "line_index", "progress", "current_index")
     FUNCTION = "run"
-    CATEGORY = "FolderBatch/Text"
+    CATEGORY = "AlexDS9/FolderBatch/Text"
 
     def run(
         self,
@@ -644,7 +644,7 @@ class FB_LoadTextFile:
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("text",)
     FUNCTION = "load_text"
-    CATEGORY = "FolderBatch/Text"
+    CATEGORY = "AlexDS9/FolderBatch/Text"
 
     def load_text(self, text_path, line_index=-1, skip_empty_lines=True):
         if text_path is not None and str(text_path).strip() != "":
@@ -726,7 +726,7 @@ class FB_FolderAudioQueue:
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("audio_path", "file_name", "audio_count", "progress", "current_index")
     FUNCTION = "run"
-    CATEGORY = "FolderBatch/Audio"
+    CATEGORY = "AlexDS9/FolderBatch/Audio"
 
     def run(
         self,
@@ -809,7 +809,7 @@ class FB_LoadAudioFile:
     RETURN_TYPES = ("AUDIO", "FLOAT", "INT")
     RETURN_NAMES = ("audio", "duration_float", "duration_int")
     FUNCTION = "load_audio"
-    CATEGORY = "FolderBatch/Audio"
+    CATEGORY = "AlexDS9/FolderBatch/Audio"
 
     def load_audio(self, audio_path):
         if audio_path is not None and str(audio_path).strip() != "":
@@ -880,7 +880,7 @@ class FB_FolderImageQueue:
     RETURN_TYPES = ("STRING", "STRING", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("image_path", "file_name", "image_count", "progress", "current_index")
     FUNCTION = "run"
-    CATEGORY = "FolderBatch/Image"
+    CATEGORY = "AlexDS9/FolderBatch/Image"
 
     @classmethod
     def PREPARE_QUEUED_OUTPUTS(cls, node, *, client_id, node_id):
@@ -998,7 +998,7 @@ class FB_LoadImageFile:
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("image", "mask")
     FUNCTION = "load_image"
-    CATEGORY = "FolderBatch/Image"
+    CATEGORY = "AlexDS9/FolderBatch/Image"
 
     def load_image(self, image_path):
         if image_path is not None and str(image_path).strip() != "":
@@ -1106,7 +1106,7 @@ class FB_FolderSyncQueue:
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "INT", "STRING", "INT", "FLOAT", "INT")
     RETURN_NAMES = ("base_name", "image_path", "video_path", "text_path", "line_index", "audio_path", "item_count", "progress", "current_index")
     FUNCTION = "run"
-    CATEGORY = "FolderBatch/Sync"
+    CATEGORY = "AlexDS9/FolderBatch/Sync"
 
     def run(
         self,
@@ -1236,7 +1236,7 @@ class FB_FolderSyncQueue:
         }
 
 
-@PromptServer.instance.routes.get("/folderbatch/video-queue/get_video_count")
+@PromptServer.instance.routes.get("/alexds9/folderbatch/video-queue/get_video_count")
 async def route_folderbatch_video_get_video_count(request):
     try:
         folder = request.query.get("folder")
@@ -1250,7 +1250,7 @@ async def route_folderbatch_video_get_video_count(request):
     return web.Response(text=json_data, content_type="application/json")
 
 
-@PromptServer.instance.routes.get("/folderbatch/text-queue/get_text_count")
+@PromptServer.instance.routes.get("/alexds9/folderbatch/text-queue/get_text_count")
 async def route_folderbatch_text_get_text_count(request):
     try:
         source_mode = request.query.get("source_mode", "folder")
@@ -1276,7 +1276,7 @@ async def route_folderbatch_text_get_text_count(request):
     return web.Response(text=json_data, content_type="application/json")
 
 
-@PromptServer.instance.routes.get("/folderbatch/audio-queue/get_audio_count")
+@PromptServer.instance.routes.get("/alexds9/folderbatch/audio-queue/get_audio_count")
 async def route_folderbatch_audio_get_audio_count(request):
     try:
         folder = request.query.get("folder")
@@ -1290,7 +1290,7 @@ async def route_folderbatch_audio_get_audio_count(request):
     return web.Response(text=json_data, content_type="application/json")
 
 
-@PromptServer.instance.routes.get("/folderbatch/image-queue/get_image_count")
+@PromptServer.instance.routes.get("/alexds9/folderbatch/image-queue/get_image_count")
 async def route_folderbatch_image_get_image_count(request):
     try:
         folder = request.query.get("folder")
@@ -1304,7 +1304,7 @@ async def route_folderbatch_image_get_image_count(request):
     return web.Response(text=json_data, content_type="application/json")
 
 
-@PromptServer.instance.routes.get("/folderbatch/sync-queue/get_sync_count")
+@PromptServer.instance.routes.get("/alexds9/folderbatch/sync-queue/get_sync_count")
 async def route_folderbatch_sync_get_sync_count(request):
     try:
         configs = build_media_configs(
@@ -1341,15 +1341,15 @@ async def route_folderbatch_sync_get_sync_count(request):
 
 
 NODE_CLASS_MAPPINGS = {
-    "FolderBatch Video Queue": FB_FolderVideoQueue,
-    "FolderBatch Load Video Frames": FB_LoadVideoFrames,
-    "FolderBatch Text Queue": FB_FolderTextQueue,
-    "FolderBatch Load Text": FB_LoadTextFile,
-    "FolderBatch Audio Queue": FB_FolderAudioQueue,
-    "FolderBatch Load Audio": FB_LoadAudioFile,
-    "FolderBatch Image Queue": FB_FolderImageQueue,
-    "FolderBatch Load Image": FB_LoadImageFile,
-    "FolderBatch Sync Queue": FB_FolderSyncQueue,
+    "AlexDS9 FolderBatch Video Queue": FB_FolderVideoQueue,
+    "AlexDS9 FolderBatch Load Video Frames": FB_LoadVideoFrames,
+    "AlexDS9 FolderBatch Text Queue": FB_FolderTextQueue,
+    "AlexDS9 FolderBatch Load Text": FB_LoadTextFile,
+    "AlexDS9 FolderBatch Audio Queue": FB_FolderAudioQueue,
+    "AlexDS9 FolderBatch Load Audio": FB_LoadAudioFile,
+    "AlexDS9 FolderBatch Image Queue": FB_FolderImageQueue,
+    "AlexDS9 FolderBatch Load Image": FB_LoadImageFile,
+    "AlexDS9 FolderBatch Sync Queue": FB_FolderSyncQueue,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {}
@@ -1357,7 +1357,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {}
 
 def prepare_image_queues(data):
     graph = data.get("prompt", {})
-    if not any(node.get("class_type") == "FolderBatch Image Queue" for node in graph.values()):
+    if not any(node.get("class_type") == "AlexDS9 FolderBatch Image Queue" for node in graph.values()):
         return data
 
     targets = data.get("partial_execution_targets")
@@ -1375,7 +1375,7 @@ def prepare_image_queues(data):
             continue
         visited.add(node_id)
         node = graph[node_id]
-        if node.get("class_type") == "FolderBatch Image Queue":
+        if node.get("class_type") == "AlexDS9 FolderBatch Image Queue":
             try:
                 FB_FolderImageQueue.PREPARE_QUEUED_OUTPUTS(node, client_id=client_id, node_id=node_id)
             except OSError:

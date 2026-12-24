@@ -336,7 +336,7 @@ const lifecycle = await readFile(new URL("../web/folderbatch_queue_lifecycle.js"
     // Execute the extension registration with ComfyUI's imports supplied by the fixture.
     const register = new Function("app", "api", "installQueueLifecycle", lifecycle.replace(/^import .*;\n/gm, ""));
     register(app, api, utils.installQueueLifecycle);
-    assert.equal(extension.name, "Comfy.FolderBatch.QueueLifecycle");
+    assert.equal(extension.name, "AlexDS9.FolderBatch.QueueLifecycle");
     const originalClear = api.clearItems;
     extension.setup();
     assert.notEqual(api.clearItems, originalClear, "ComfyUI setup must install the cancellation hooks");

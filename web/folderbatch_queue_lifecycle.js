@@ -3,7 +3,7 @@ import { api } from "/scripts/api.js";
 import { installQueueLifecycle } from "./modules/utils.js";
 
 app.registerExtension({
-    name: "Comfy.FolderBatch.QueueLifecycle",
+    name: "AlexDS9.FolderBatch.QueueLifecycle",
     setup() {
         installQueueLifecycle(api);
     },

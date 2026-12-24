@@ -4,10 +4,10 @@ import { findWidgetByName, QueueExecutionController } from "./modules/utils.js";
 const CONTROLLER = Symbol("folderbatchImageQueueController");
 
 app.registerExtension({
-    name: "Comfy.FolderBatch.FolderBatchImageQueue",
+    name: "AlexDS9.FolderBatch.FolderBatchImageQueue",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "FolderBatch Image Queue") return;
+        if (nodeData.name !== "AlexDS9 FolderBatch Image Queue") return;
 
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
